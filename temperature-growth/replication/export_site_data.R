@@ -1,8 +1,7 @@
 # Builds temperature-growth/data.js for the website from the replication analysis.
-# Run from a folder that holds dell2012_full.Rmd and its input data
-# (climate_panel.dta, AreaWeightedClimate.dta, the WDI API_NY...csv, cru_country_year.csv):
+# Run from this replication/ folder (it re-runs dell2012_full.Rmd on the data in data/):
 #   LANG=en_US.UTF-8 Rscript export_site_data.R
-# Then copy the resulting data.js next to index.html.
+# Writes ../data.js, the file the website (../index.html) reads.
 if (!file.exists("ws.RData")) {
   knitr::purl("dell2012_full.Rmd", "analysis.R", quiet = TRUE)
   source("analysis.R")
@@ -61,5 +60,5 @@ out <- list(
   corr_cru = round(cor(cmp$tem_dm, cmp$atem_dm), 3),
   sens = sens |> mutate(across(c(effect, se), r3)),
   fig1 = f1o, countries = ctry_list, series = series)
-writeLines(paste0("window.DJO = ", toJSON(out, auto_unbox = TRUE, digits = NA), ";"), "data.js")
-cat("bytes:", file.size("data.js"), " countries:", nrow(ctry_list), "\n")
+writeLines(paste0("window.DJO = ", toJSON(out, auto_unbox = TRUE, digits = NA), ";"), "../data.js")
+cat("bytes:", file.size("../data.js"), " countries:", nrow(ctry_list), "\n")

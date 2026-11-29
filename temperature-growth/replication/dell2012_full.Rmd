@@ -14,12 +14,13 @@ knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 
 # 0. Setup
 
-**Folder:** put this file in one folder together with
+**Folder:** this notebook expects its input data in the subfolder `data/`:
 
-- `climate_panel.dta` and `AreaWeightedClimate.dta` (replication package, openICPSR 114251)
+- `climate_panel.dta` and `AreaWeightedClimate.dta` (data files from the authors' replication package, openICPSR 114251)
 - the WDI CSV for `NY.GDP.PCAP.KN` (any file name starting with `API_NY`)
+- `cru_country_year.csv` (CRU-CY v4.10; rebuilt automatically in section 1 if missing)
 
-The CRU climate data are downloaded automatically in section 1 if `cru_country_year.csv` does not exist yet.
+All tables and figures are written to the subfolder `output/`.
 
 **Packages** (install once):
 `install.packages(c("haven", "dplyr", "tidyr", "fixest", "countrycode", "ggplot2"))`
@@ -34,12 +35,13 @@ invisible(lapply(pkgs, library, character.only = TRUE))
 end_year <- 2024   # last year in the extension; 2025 GDP data are often incomplete
 
 # Check that the input files are there
-wdi_file <- list.files(".", pattern = "^API_NY.*GDP.*PCAP.*KN.*\\.csv$")[1]
-needed   <- c("climate_panel.dta", "AreaWeightedClimate.dta")
+wdi_file <- list.files("data", pattern = "^API_NY.*GDP.*PCAP.*KN.*\\.csv$", full.names = TRUE)[1]
+needed   <- c("data/climate_panel.dta", "data/AreaWeightedClimate.dta")
 if (!all(file.exists(needed)) || is.na(wdi_file))
-  stop("Input files not found in ", getwd(),
-       ". Put this .Rmd in the same folder as climate_panel.dta, ",
+  stop("Input files not found in ", file.path(getwd(), "data"),
+       ". The data/ folder must hold climate_panel.dta, ",
        "AreaWeightedClimate.dta and the API_NY...csv file.")
+dir.create("output", showWarnings = FALSE)
 cat("Working directory:", getwd(), "\nWDI file:", wdi_file, "\n")
 ```
 
@@ -63,25 +65,25 @@ read_per <- function(path) {
   data.frame(cru_name = country, var = var, year = x$YEAR, value = x$ANN)
 }
 
-if (!file.exists("cru_country_year.csv")) {
+if (!file.exists("data/cru_country_year.csv")) {
   base <- "https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.10/crucy.2606161920.v4.10/countries/"
-  dir.create("cru_files", showWarnings = FALSE)
+  dir.create("data/cru_files", showWarnings = FALSE)
   for (v in c("tmp", "pre")) {
     url   <- paste0(base, v, "/")
     html  <- readLines(url, warn = FALSE)
     files <- unique(regmatches(html, regexpr('[^"/>]+\\.per', html)))
     cat(v, ":", length(files), "files\n")
     for (f in files) {
-      dest <- file.path("cru_files", f)
+      dest <- file.path("data/cru_files", f)
       if (!file.exists(dest)) download.file(paste0(url, f), dest, quiet = TRUE)
     }
   }
-  paths <- list.files("cru_files", pattern = "\\.per$", full.names = TRUE)
+  paths <- list.files("data/cru_files", pattern = "\\.per$", full.names = TRUE)
   out   <- do.call(rbind, lapply(paths, read_per))
-  write.csv(out, "cru_country_year.csv", row.names = FALSE)
+  write.csv(out, "data/cru_country_year.csv", row.names = FALSE)
 }
 
-cru <- read.csv("cru_country_year.csv")
+cru <- read.csv("data/cru_country_year.csv")
 table(cru$var)   # should be about 36,500 each
 ```
 
@@ -92,7 +94,7 @@ R translation of `maketable2.do`.
 ## 2.1 Data preparation
 
 ```{r rep-data}
-d <- read_dta("climate_panel.dta") |>
+d <- read_dta("data/climate_panel.dta") |>
   filter(year <= 2003) |>                       # paper's sample ends in 2003
   arrange(fips60_06, year) |>
   group_by(fips60_06) |>
@@ -220,7 +222,7 @@ Changing one input at a time, original period only:
 
 ```{r sensitivity}
 # (a) area-weighted temperature
-aw  <- read_dta("AreaWeightedClimate.dta")
+aw  <- read_dta("data/AreaWeightedClimate.dta")
 est <- est |>
   left_join(aw, by = c("fips60_06", "year")) |>
   mutate(atem_poor = atem * poor, apre_poor = apre * poor)
@@ -443,7 +445,7 @@ roll <- do.call(rbind, lapply(starts, function(s) {
   data.frame(window_start = s, window_end = s + 19, poor = r$poor,
              lo = r$poor - 1.96 * r$se_poor, hi = r$poor + 1.96 * r$se_poor)
 }))
-write.csv(roll, "rolling_poor_effect.csv", row.names = FALSE)
+write.csv(roll, "output/rolling_poor_effect.csv", row.names = FALSE)
 
 fig_roll <- ggplot(roll, aes(window_end, poor)) +
   geom_hline(yintercept = 0, linetype = "dashed") +
@@ -519,12 +521,75 @@ etable(m1, m2, m3, m4,
 cat("Saved output/table2_replication.tex\n")
 ```
 
+The same table as a formatted Word file (Table 1 in the report).
+
+```{r out-table2-word}
+if (!requireNamespace("flextable", quietly = TRUE))
+  install.packages("flextable", repos = "https://cloud.r-project.org")
+library(flextable)
+
+stars <- function(p) ifelse(p < .01, "***", ifelse(p < .05, "**", ifelse(p < .1, "*", "")))
+fmt   <- function(x) sub("^-", "\u2212", sprintf("%.3f", x))
+cell  <- function(m, v) {
+  if (!v %in% names(coef(m))) return(c("", ""))
+  c(paste0(fmt(coef(m)[v]), stars(pvalue(m)[v])), sprintf("(%.3f)", se(m)[v]))
+}
+mods <- list(m1, m2, m3, m4)
+labs <- c(wtem = "Temperature", wtem_poor = "Temperature \u00d7 Poor",
+          wpre = "Precipitation", wpre_poor = "Precipitation \u00d7 Poor",
+          wtem_hot = "Temperature \u00d7 Hot", wpre_hot = "Precipitation \u00d7 Hot")
+rows <- do.call(rbind, lapply(names(labs), function(v) {
+  x <- sapply(mods, cell, v = v)
+  rbind(c(labs[[v]], x[1, ]), c("", x[2, ]))
+}))
+pe <- lapply(mods[-1], poor_effect, v = "wtem")
+rows <- rbind(rows,
+  c("Effect in poor countries (\u03b2 + \u03b3)", "",
+    sapply(pe, function(e) paste0(fmt(e[["effect"]]), stars(e[["p"]])))),
+  c("", "", sapply(pe, function(e) sprintf("(%.3f)", e[["se"]]))),
+  c("Country FE", rep("Yes", 4)), c("Region \u00d7 year FE", rep("Yes", 4)),
+  c("Poor \u00d7 year FE", rep("Yes", 4)),
+  c("Observations", sapply(mods, function(m) format(nobs(m), big.mark = ","))),
+  c("Within R\u00b2", sapply(mods, function(m) sprintf("%.4f", r2(m, "wr2")))))
+tab <- as.data.frame(rows, stringsAsFactors = FALSE)
+names(tab) <- c(" ", "(1)", "(2)", "(3)", "(4)")
+
+n_coef <- 2 * length(labs)
+ft <- flextable(tab) |>
+  add_header_row(values = c("", "Dependent variable: annual growth of GDP per capita (pp)"),
+                 colwidths = c(1, 4)) |>
+  italic(i = 1, part = "header") |>
+  bold(i = n_coef + 1, part = "body") |>
+  align(j = 2:5, align = "center", part = "all") |>
+  fontsize(i = seq(2, n_coef + 2, by = 2), j = 2:5, size = 9, part = "body") |>
+  border_remove() |>
+  hline_top(border = officer::fp_border(width = 1.5), part = "header") |>
+  hline_bottom(border = officer::fp_border(width = 0.75), part = "header") |>
+  hline(i = c(n_coef, n_coef + 2, n_coef + 5), border = officer::fp_border(width = 0.5)) |>
+  hline_bottom(border = officer::fp_border(width = 1.5), part = "body") |>
+  font(fontname = "Times New Roman", part = "all") |>
+  width(j = 1, width = 2.6) |> width(j = 2:5, width = 0.95) |>
+  set_caption("Table 1: Temperature shocks and economic growth, replication of Dell, Jones and Olken (2012), Table 2") |>
+  add_footer_lines(paste(
+    "Notes: OLS estimates of equation (1), 126 countries, 1961\u20132003. Temperature in \u00b0C,",
+    "precipitation in 100 mm per year, both population-weighted. Poor = below-median PPP GDP per capita",
+    "in the country's first year in the data; Hot = above-median average temperature in the 1950s.",
+    "The row \u03b2 + \u03b3 gives the total effect of a 1 \u00b0C warmer year in poor countries.",
+    "Standard errors in parentheses, two-way clustered by parent country and region \u00d7 year.",
+    "*** p < 0.01, ** p < 0.05, * p < 0.1.")) |>
+  fontsize(size = 8, part = "footer") |>
+  font(fontname = "Times New Roman", part = "all") |>
+  padding(padding.top = 1, padding.bottom = 1, part = "body")
+save_as_docx(ft, path = "output/table1_replication.docx")
+cat("Saved output/table1_replication.docx\n")
+```
+
 ## 5.3 Section "Main result": figures
 
 **Figure A**, the replication of the paper's Figure 1: each country's temperature range (grey spike, min–max), its 1950s mean and its 1996–2005 mean, against log GDP per capita in 2000. Shows that hot countries are poor (the cross-sectional correlation the paper does *not* rely on) and that every country experiences substantial year-to-year variation (the variation it does rely on).
 
 ```{r out-fig1, fig.width = 8, fig.height = 5}
-f1 <- read_dta("climate_panel.dta") |>
+f1 <- read_dta("data/climate_panel.dta") |>
   group_by(fips60_06, country_code) |>
   summarise(lngdp2000 = log(rgdpl[year == 2000][1]),
             tmin = min(wtem, na.rm = TRUE), tmax = max(wtem, na.rm = TRUE),
@@ -543,6 +608,7 @@ fig1 <- ggplot(f1, aes(lngdp2000)) +
   theme_minimal() + theme(legend.position = "bottom")
 fig1
 ggsave("output/fig1_temperature_income.pdf", fig1, width = 8, height = 5)
+ggsave("output/fig1_temperature_income.png", fig1, width = 8, height = 5, dpi = 300, bg = "white")
 ```
 
 **Figure B**, the main result: effect in poor vs. rich countries (from section 2.4).
@@ -554,6 +620,7 @@ fig2 <- ggplot(fig, aes(group, est)) +
   labs(x = NULL, y = "Effect of +1°C on annual growth (pp)") +
   theme_minimal()
 ggsave("output/fig2_poor_rich.pdf", fig2, width = 6, height = 4)
+ggsave("output/fig2_poor_rich.png", fig2, width = 6, height = 4, dpi = 300, bg = "white")
 ```
 
 ## 5.4 Section "Critical evaluation": supporting numbers

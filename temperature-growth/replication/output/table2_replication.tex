@@ -1,0 +1,39 @@
+
+\begingroup
+\centering
+\begin{tabular}{lcccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variable: & \multicolumn{4}{c}{Annual GDP p.c. growth (pp)}\\
+   Model:                       & (1)     & (2)            & (3)            & (4)\\  
+   \midrule
+   \emph{Variables}\\
+   Temperature                  & -0.325  & 0.261          & 0.262          & 0.172\\   
+                                & (0.270) & (0.296)        & (0.295)        & (0.278)\\   
+   Temperature $\times$ Poor    &         & -1.66$^{***}$  & -1.61$^{***}$  & -1.64$^{***}$\\   
+                                &         & (0.463)        & (0.461)        & (0.460)\\   
+   Precipitation                &         &                & -0.083$^{*}$   & -0.228$^{***}$\\   
+                                &         &                & (0.043)        & (0.063)\\   
+   Precipitation $\times$ Poor  &         &                & 0.153$^{**}$   & 0.160$^{**}$\\   
+                                &         &                & (0.068)        & (0.064)\\   
+   Temperature $\times$ Hot     &         &                &                & 0.237\\   
+                                &         &                &                & (0.542)\\   
+   Precipitation $\times$ Hot   &         &                &                & 0.185$^{***}$\\   
+                                &         &                &                & (0.067)\\   
+   Temp. effect, poor countries &         & -1.394 (0.389) & -1.347 (0.389) & -1.473 (0.419)\\  
+   \midrule
+   \emph{Fixed-effects}\\
+   Country                      & Yes     & Yes            & Yes            & Yes\\  
+   Region-year                  & Yes     & Yes            & Yes            & Yes\\  
+   Poor-year                    & Yes     & Yes            & Yes            & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                 & 4,909   & 4,909          & 4,909          & 4,909\\  
+   R$^2$                        & 0.21776 & 0.22051        & 0.22131        & 0.22214\\  
+   Within R$^2$                 & 0.00053 & 0.00404        & 0.00506        & 0.00612\\  
+   \midrule \midrule
+   \multicolumn{5}{l}{\emph{Clustered (parent \& region\_year) standard-errors in parentheses}}\\
+   \multicolumn{5}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+
