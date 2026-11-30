@@ -401,6 +401,7 @@ m_t <- feols(g ~ i(period, tem) + i(period, tem_poor) + pre + pre_poor |
                iso3 + region^year + poor^year,
              data = new_p, cluster = ~ parent + region_year)
 period_effects(m_t)
+write.csv(period_effects(m_t), "output/extension_periods.csv", row.names = FALSE)
 
 # H0: same poor-country effect in all periods
 b <- coef(m_t); V <- vcov(m_t)

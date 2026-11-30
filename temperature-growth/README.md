@@ -67,8 +67,8 @@ temperature-growth/
 | Placebo test with next year's temperature | 3.1 | (printed in notebook), `summary_key_numbers.csv` |
 | Sensitivity to temperature weighting and GDP vintage | 3.2, 5.5 | `sensitivity.csv`, `fig3_sensitivity.pdf` |
 | Measurement error (IV with CRU), lags, clustering | 5.4 | `lags_cumulative.csv`, `se_clustering.csv` |
-| Extension: new data 1961–2024, samples (A)–(E) | 4.1–4.5 | `extension_results.csv` |
-| Extension: effect by period, Wald test | 4.6 | `fig4_periods.pdf` |
+| Table 2 (extension), panel A: samples (A)–(E) | 4.1–4.5 | `extension_results.csv` |
+| Table 2 (extension), panel B: effect by period, Wald test | 4.6 | `extension_periods.csv`, `fig4_periods.pdf` |
 | Extension: rolling 20-year windows | 4.7 | `rolling_poor_effect.csv`, `fig5_rolling.pdf` |
 | Descriptive statistics | 5.1 | `desc_variation.csv`, `desc_by_group.csv` |
 | All headline numbers in one table | 6 | `summary_key_numbers.csv` |
