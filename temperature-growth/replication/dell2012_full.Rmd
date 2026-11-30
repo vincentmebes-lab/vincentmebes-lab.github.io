@@ -767,3 +767,12 @@ summary_tab <- bind_rows(
 summary_tab |> mutate(across(c(effect, se, p), ~ round(.x, 3)))
 write.csv(summary_tab, "output/summary_key_numbers.csv", row.names = FALSE)
 ```
+
+# 7. Software versions
+
+Saved to `output/session_info.txt` so the exact R and package versions of each run are documented.
+
+```{r session-info}
+writeLines(capture.output(sessionInfo()), "output/session_info.txt")
+sessionInfo()
+```

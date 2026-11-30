@@ -19,6 +19,23 @@ Problem Set 3 (replication report) and Problem Set 4 (website).
    Missing R packages (`haven`, `dplyr`, `tidyr`, `fixest`, `countrycode`, `ggplot2`, `flextable`)
    are installed automatically on the first run.
 3. All tables and figures of the report are written to `replication/output/`. One run takes about a minute.
+   The exact R and package versions of the run are saved to `replication/output/session_info.txt`.
+
+## Software and package versions
+
+The analysis was run with R 4.6.1 (macOS) and re-run from scratch with R 4.3.3 (Linux) with identical results, using:
+
+| Package | Version | Used for |
+|---|---|---|
+| fixest | 0.14.2 | fixed-effects regressions, clustered standard errors, IV |
+| haven | 2.5.4 | reading the authors' Stata `.dta` files |
+| dplyr / tidyr | 1.1.4 / 1.3.1 | data preparation |
+| countrycode | 1.9.0 | matching CRU country names to ISO3 codes |
+| ggplot2 | 3.4.4 | figures |
+| flextable | 0.9.4 | Word version of Table 1 |
+| rmarkdown | 2.25 | knitting the notebook |
+
+The analysis uses no random numbers (no simulation or bootstrapping), so no seeds are needed.
 
 The notebook is our own R code (using `fixest`). It replaces the authors' Stata do-files, which are not included.
 
@@ -55,13 +72,14 @@ temperature-growth/
 | Extension: rolling 20-year windows | 4.7 | `rolling_poor_effect.csv`, `fig5_rolling.pdf` |
 | Descriptive statistics | 5.1 | `desc_variation.csv`, `desc_by_group.csv` |
 | All headline numbers in one table | 6 | `summary_key_numbers.csv` |
+| Software versions of the run | 7 | `session_info.txt` |
 
 ## Data sources
 
 - `climate_panel.dta`, `AreaWeightedClimate.dta`: data files from the authors' replication package
   (openICPSR 114251, CC BY 4.0). Only the two data files we use are included, not the authors' code or output.
 - World Bank, World Development Indicators, indicator `NY.GDP.PCAP.KN` (GDP per capita, constant LCU),
-  downloaded October 2026, https://data.worldbank.org/indicator/NY.GDP.PCAP.KN (CC BY 4.0).
+  downloaded 9 November 2026 (data last updated 8 October 2026), https://data.worldbank.org/indicator/NY.GDP.PCAP.KN (CC BY 4.0).
 - Climatic Research Unit, CRU-CY v4.10 country averages of CRU TS (Harris et al. 2020,
   *Scientific Data*, doi:10.1038/s41597-020-0453-3), https://crudata.uea.ac.uk/cru/data/hrg/.
   If `cru_country_year.csv` is deleted, section 1 of the notebook downloads and rebuilds it.
